@@ -1,0 +1,54 @@
+\documentclass[conference]{IEEEtran}
+% Uncomment the line below if you need \thanks in conference mode.
+% \IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+% Uncomment if algorithmic.sty (texlive-science) is installed locally.
+% \usepackage{algorithmic}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
+
+\begin{document}
+
+\title{Paper Title}
+
+\author{\IEEEauthorblockN{Full Name - NIM}
+\IEEEauthorblockA{\textit{Program Studi Teknik Informatika} \\
+\textit{Sekolah Teknik Elektro dan Informatika} \\
+\textit{Institut Teknologi Bandung, Jl. Ganesha 10 Bandung 40132, Indonesia} \\
+username@gmail.com, NIM@std.stei.itb.ac.id}
+}
+
+\maketitle
+
+\begin{abstract}
+% TODO: Summarize problem, cryptographic solution, implementation, experiment results, and conclusion.
+% Do not use symbols, special characters, footnotes, or math in the title or abstract.
+Placeholder abstract.
+\end{abstract}
+
+\begin{IEEEkeywords}
+cryptography, keyword two, keyword three.
+\end{IEEEkeywords}
+
+\input{sections/01-introduction}
+\input{sections/02-theoretical-foundation}
+\input{sections/03-methodology}
+\input{sections/04-implementation}
+\input{sections/05-experiments-results}
+\input{sections/06-conclusion}
+\input{sections/07-appendix-acknowledgment}
+
+\bibliographystyle{IEEEtran}
+\bibliography{IEEEabrv,refs}
+
+\input{sections/08-statement}
+
+\end{document}
