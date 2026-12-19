@@ -16,6 +16,7 @@
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 
 \renewcommand\IEEEkeywordsname{Keywords}
+\pagestyle{plain}
 
 \begin{document}
 
@@ -29,6 +30,7 @@ rayhan.farrukh@gmail.com, 13523035@std.stei.itb.ac.id}
 }
 
 \maketitle
+\thispagestyle{plain}
 
 \begin{abstract}
 Conventional local password managers use authenticated encryption, creating an exact offline password-verification oracle that defeats plausible deniability under coercion or device seizure. This paper presents a plausibly deniable local password manager built with Honey Encryption and quantized Distribution-Transforming Encoders (DTEs). The vault uses unauthenticated XChaCha20 over a constant-size 8,256-byte binary format with Argon2id for key derivation. All DTE tables use exact 64-bit integer cumulative distribution functions with full seed-space coverage and deterministic out-of-vocabulary fallbacks. We evaluate a baseline Entry-Level DTE against a correlated Vault-Level DTE across 10-fold cross-validation with Logistic Regression, Random Forest, and Gradient Boosted Trees. Modeling cross-entry persona and password reuse reduces distinguisher accuracy from 99.20 percent (ROC-AUC 0.9997) to 88.10--89.10 percent (ROC-AUC 0.9438--0.9566), exposing residual out-of-vocabulary domain signals. Benchmarks show DTE operations add under 0.01 percent overhead to Argon2id, yielding indistinguishable 186.3 ms real and 186.6 ms decoy unlock times.
