@@ -1,0 +1,95 @@
+{
+  "workload": {
+    "entries": 16,
+    "kdf_params": {
+      "m_kib": 65536,
+      "t": 3,
+      "p": 1
+    }
+  },
+  "entry_dte": {
+    "encode": {
+      "iterations": 1000,
+      "mean_us": 16.171,
+      "median_us": 15.117,
+      "p95_us": 18.723,
+      "p99_us": 30.700,
+      "std_dev_us": 9.580
+    },
+    "decode": {
+      "iterations": 1000,
+      "mean_us": 5.001,
+      "median_us": 4.747,
+      "p95_us": 5.016,
+      "p99_us": 8.046,
+      "std_dev_us": 3.475
+    }
+  },
+  "vault_dte": {
+    "encode": {
+      "iterations": 1000,
+      "mean_us": 13.513,
+      "median_us": 13.122,
+      "p95_us": 14.450,
+      "p99_us": 26.614,
+      "std_dev_us": 2.596
+    },
+    "decode": {
+      "iterations": 1000,
+      "mean_us": 4.047,
+      "median_us": 3.731,
+      "p95_us": 4.845,
+      "p99_us": 8.374,
+      "std_dev_us": 2.429
+    }
+  },
+  "xchacha20_xor": {
+    "entry_seed_bytes": {
+      "iterations": 1000,
+      "mean_us": 6.506,
+      "median_us": 6.295,
+      "p95_us": 6.352,
+      "p99_us": 6.467,
+      "std_dev_us": 4.049
+    },
+    "vault_seed_bytes": {
+      "iterations": 1000,
+      "mean_us": 6.672,
+      "median_us": 6.519,
+      "p95_us": 6.582,
+      "p99_us": 6.620,
+      "std_dev_us": 1.859
+    }
+  },
+  "full_unlock": {
+    "real": {
+      "iterations": 10,
+      "mean_ms": 186.321,
+      "median_ms": 185.973,
+      "p95_ms": 195.948,
+      "p99_ms": 195.948,
+      "std_dev_ms": 4.440
+    },
+    "decoy": {
+      "iterations": 10,
+      "mean_ms": 186.564,
+      "median_ms": 185.133,
+      "p95_ms": 195.272,
+      "p99_ms": 195.272,
+      "std_dev_ms": 4.350
+    }
+  },
+  "memory": {
+    "peak_vm_hwm_kib": 72240,
+    "peak_vm_hwm_mib": 70.547
+  },
+  "sizes_bytes": {
+    "dte_tables_bytes": 460880,
+    "entry_seed_bytes": 7688,
+    "entry_vault_file_bytes": 7752,
+    "vault_seed_bytes": 8192,
+    "vault_file_bytes": 8256,
+    "honey_eval_release_bytes": 918280,
+    "latchkey_windows_release_bytes": 1076736
+  }
+}
