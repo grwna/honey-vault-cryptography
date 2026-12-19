@@ -1,11 +1,116 @@
 \section{Experiments and Results}
-% TODO: Present experimental setup, test cases, measurements, figures/tables,
-% and security/performance analysis.
-Placeholder experiments and results text.
+\label{sec:experiments}
 
-% Example figure (place image files in report/figures/):
-% \begin{figure}[htbp]
-% \centerline{\includegraphics[width=\columnwidth]{fig1.png}}
-% \caption{Example figure caption.}
-% \label{fig:example}
-% \end{figure}
+\subsection{Experimental Setup and Reproducible Corpus Split}
+\label{sec:setup}
+
+All benchmarks and machine-learning evaluations were executed on Linux/WSL2 using the release-compiled \texttt{honey\_eval} CLI and Python 3 with \texttt{scikit-learn}~\cite{pedregosa2011scikit}. To guarantee zero train-test contamination, \texttt{build\_tables.py} partitioned the raw corpora deterministically (seed \texttt{20261220}) into an 80\% training split (used exclusively to build \texttt{dte\_tables.bin}) and a 20\% held-out test split (used exclusively to synthesize realistic evaluation vaults). Table~\ref{tab:corpus-split} summarizes the exact dataset counts.
+
+\begin{table}[t]
+\centering
+\caption{Reproducible 80/20 Corpus Split and Quantized Table Sizes}
+\label{tab:corpus-split}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\textbf{Corpus} & \textbf{Raw} & \textbf{Valid} & \textbf{Train (80\%)} & \textbf{Held-Out (20\%)} \\
+\midrule
+Tranco Domains  & 10,000       & 9,999          & 7,999                 & 2,000 \\
+Passwords       & 59,186       & 59,168         & 47,334                & 11,834 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+From the held-out domains (2,000) and held-out passwords (11,834), \texttt{honey\_eval generate} synthesized 1,000 realistic user vaults per encoder exhibiting realistic persona reuse, hygiene tiers, and mixed in-vocabulary/OOV entries. Each real vault was encrypted under a random master key and then decrypted under an independent wrong master key to yield 1,000 matched decoy vaults (2,000 total vaults per DTE).
+
+For each vault, we extracted 19 structural and statistical features: \texttt{entry\_count}, \texttt{username\_reuse\_rate}, \texttt{max\_username\_share}, \texttt{unique\_username\_count}, \texttt{email\_ratio}, \texttt{password\_reuse\_rate}, mean and standard deviation of password length and Shannon entropy, mean character-class ratios (digit, uppercase, lowercase, symbol), \texttt{domain\_reuse\_rate}, \texttt{mean\_domain\_log\_rank}, \texttt{in\_tranco\_ratio}, \texttt{mean\_domain\_len}, and \texttt{mean\_username\_len}. We evaluated three standard classifiers using 10-fold stratified cross-validation: Logistic Regression (L2-regularized, standardized features), Random Forest~\cite{breiman2001random}, and Gradient Boosted Trees~\cite{friedman2001greedy}. Confidence intervals (95\% CI) were computed using the two-tailed Student-$t$ critical value ($t_{0.975, 9} = 2.262$).
+
+\subsection{ML Distinguisher Evaluation}
+\label{sec:ml-results}
+
+Table~\ref{tab:ml-results} reports the 10-fold cross-validation accuracy and ROC-AUC across both encoders and all three distinguisher families, while Fig.~\ref{fig:roc} illustrates the fold-averaged ROC curves with $\pm 1$~SD bands.
+
+\begin{table*}[t]
+\centering
+\caption{10-Fold Stratified Cross-Validation Distinguisher Performance (1,000 Real vs.\ 1,000 Decoy Vaults per DTE)}
+\label{tab:ml-results}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+\textbf{DTE Variant} & \textbf{Classifier} & \textbf{Accuracy (Mean $\pm$ SD)} & \textbf{Accuracy 95\% CI} & \textbf{ROC-AUC (Mean $\pm$ SD)} & \textbf{ROC-AUC 95\% CI} \\
+\midrule
+\multirow{3}{*}{Entry-Level DTE}
+ & Logistic Regression     & $0.9905 \pm 0.0055$ & $[0.9866, 0.9944]$ & $0.9997 \pm 0.0005$ & $[0.9994, 1.0000]$ \\
+ & Random Forest           & $0.9920 \pm 0.0059$ & $[0.9878, 0.9962]$ & $0.9996 \pm 0.0005$ & $[0.9993, 1.0000]$ \\
+ & Gradient Boosted Trees  & $0.9920 \pm 0.0059$ & $[0.9878, 0.9962]$ & $0.9997 \pm 0.0004$ & $[0.9994, 1.0000]$ \\
+\midrule
+\multirow{3}{*}{Vault-Level DTE}
+ & Logistic Regression     & $0.8880 \pm 0.0172$ & $[0.8757, 0.9003]$ & $0.9438 \pm 0.0182$ & $[0.9308, 0.9569]$ \\
+ & Random Forest           & $0.8810 \pm 0.0168$ & $[0.8690, 0.8930]$ & $0.9548 \pm 0.0109$ & $[0.9470, 0.9626]$ \\
+ & Gradient Boosted Trees  & $0.8910 \pm 0.0149$ & $[0.8804, 0.9016]$ & $0.9566 \pm 0.0084$ & $[0.9506, 0.9626]$ \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_roc_comparison.pdf}
+\caption{Mean 10-fold ROC curves ($\pm 1$~SD shaded) comparing Logistic Regression, Random Forest, and Gradient Boosted Trees on (a)~Entry-Level DTE and (b)~Vault-Level DTE. Modeling cross-entry personas and password reuse measurably degrades adversary ROC-AUC from $0.9997$ to $0.9438$--$0.9566$.}
+\label{fig:roc}
+\end{figure*}
+
+Under the baseline Entry-Level DTE, every classifier achieves near-perfect separation: Random Forest and Gradient Boosted Trees both reach $99.20\%$ accuracy (ROC-AUC $0.9996$--$0.9997$), and even linear Logistic Regression reaches $99.05\%$ accuracy (ROC-AUC $0.9997$). Because the Entry-Level DTE encodes accounts independently, decoy vaults almost never repeat usernames or passwords, making them trivially separable from real vaults.
+
+Introducing the Vault-Level DTE significantly degrades all three distinguishers: accuracy drops by $10.1$ to $11.1$ percentage points down to $88.10\%$ (Random Forest), $88.80\%$ (Logistic Regression), and $89.10\%$ (Gradient Boosted Trees), with ROC-AUC falling from $0.9997$ to $0.9438$--$0.9566$ and non-overlapping 95\% confidence intervals across every model.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_feature_importance.pdf}
+\caption{Top-10 Random Forest feature importances (mean $\pm 1$~SD across 10 folds) comparing Entry-Level DTE and Vault-Level DTE. Cross-entry modeling suppresses username and password reuse signals, shifting remaining distinguishability onto domain-vocabulary features.}
+\label{fig:feat-imp}
+\end{figure}
+
+Fig.~\ref{fig:feat-imp} reveals \emph{why} the Vault-Level DTE improves deniability and \emph{where} residual distinguishability remains. For the Entry-Level DTE, Random Forest relies overwhelmingly on \texttt{username\_reuse\_rate} ($0.3456$), \texttt{max\_username\_share} ($0.2789$), \texttt{unique\_username\_count} ($0.1022$), and \texttt{password\_reuse\_rate} ($0.0860$); Gradient Boosted Trees assigns $0.9549$ importance to \texttt{username\_reuse\_rate} alone. Under the Vault-Level DTE, all four reuse features collapse to near-zero importance, confirming that persona and hygiene-tier modeling successfully masks intra-vault reuse. Instead, the top distinguishing features shift to \texttt{in\_tranco\_ratio} (RF $0.2201$, GBT $0.3837$, LR $0.3800$), \texttt{mean\_domain\_log\_rank} (RF $0.1730$, GBT $0.2430$), and \texttt{std\_password\_len} (RF $0.1059$, GBT $0.0995$).
+
+\subsection{Systems Performance and Side-Channel Benchmarks}
+\label{sec:systems-bench}
+
+Table~\ref{tab:systems-bench} and Fig.~\ref{fig:bench} present microbenchmarks for a 16-entry vault workload using production Argon2id parameters ($m = 64$~MiB, $t = 3$, $p = 1$). DTE encoding, decoding, and XChaCha20 XOR were timed over 1,000 iterations; full end-to-end unlocks were timed over 10 iterations for both real and decoy keys.
+
+\begin{table}[t]
+\centering
+\caption{Systems Benchmarks for 16-Entry Vault Workload (Argon2id 64~MiB, $t=3$, $p=1$)}
+\label{tab:systems-bench}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\textbf{Operation} & \textbf{Median} & \textbf{Mean $\pm$ SD} & \textbf{p95} \\
+\midrule
+Entry DTE Encode         & 15.12~$\mu$s & $16.17 \pm 9.58$~$\mu$s  & 18.72~$\mu$s \\
+Entry DTE Decode         & 4.75~$\mu$s  & $5.00 \pm 3.48$~$\mu$s   & 5.02~$\mu$s \\
+Vault DTE Encode         & 13.12~$\mu$s & $13.51 \pm 2.60$~$\mu$s  & 14.45~$\mu$s \\
+Vault DTE Decode         & 3.73~$\mu$s  & $4.05 \pm 2.43$~$\mu$s   & 4.85~$\mu$s \\
+XChaCha20 (7,688~B)      & 6.30~$\mu$s  & $6.51 \pm 4.05$~$\mu$s   & 6.35~$\mu$s \\
+XChaCha20 (8,192~B)      & 6.52~$\mu$s  & $6.67 \pm 1.86$~$\mu$s   & 6.58~$\mu$s \\
+\midrule
+Full Unlock (Real)       & 185.97~ms    & $186.32 \pm 4.44$~ms     & 195.95~ms \\
+Full Unlock (Decoy)      & 185.13~ms    & $186.56 \pm 4.35$~ms     & 195.27~ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_systems_bench.pdf}
+\caption{Systems benchmark comparison on a 16-entry vault: (a)~sub-20~$\mu$s DTE encode/decode and XChaCha20 XOR latencies; (b)~end-to-end real vs.\ decoy unlock latency dominated ($>99.99\%$) by Argon2id key derivation.}
+\label{fig:bench}
+\end{figure*}
+
+Three practical results stand out. First, the Vault-Level DTE is actually \emph{faster} than the Entry-Level DTE (13.12~$\mu$s vs.\ 15.12~$\mu$s median encode; 3.73~$\mu$s vs.\ 4.75~$\mu$s median decode) because reused persona usernames and reused passwords skip full field-level CDF lookups. Second, DTE decoding (3.73~$\mu$s) and 8,192-byte XChaCha20 decryption (6.52~$\mu$s) together consume roughly 10.3~$\mu$s---less than $0.006\%$ of the 186~ms Argon2id unlock time. Third, real-key unlock ($186.32 \pm 4.44$~ms) and decoy-key unlock ($186.56 \pm 4.35$~ms) differ by only $0.24$~ms (well within $\pm 1$~SD noise), confirming the absence of a macro-level timing oracle. Peak process memory (\texttt{VmHWM}) is $72{,}240$~KiB ($70.55$~MiB), matching the 64~MiB Argon2id work buffer plus the 460,880-byte embedded DTE tables and runtime overhead.
+
+\subsection{Discussion and Limitations}
+\label{sec:discussion}
+
+\textbf{Malleability of Unauthenticated XChaCha20:} Removing Poly1305 eliminates the password-verification oracle but makes the ciphertext malleable: an active adversary who flips bits in bytes \texttt{64..8256} can corrupt decoded entries without triggering a decryption error. Because our threat model targets offline forensic seizure and coerced unlock rather than active network tampering, this trade-off is inherent to Honey Encryption~\cite{juels2014honey}. Users who require tamper detection against untrusted cloud sync must wrap the vault in an outer transport/storage integrity layer (e.g., signed backups) outside the local plausible-deniability boundary.
+
+\textbf{Usability Trade-Offs:} Without an authentication tag, a mistyped master password unlocks a plausible decoy vault rather than displaying an error. Our explicit CRUD overwrite confirmation modal prevents accidental destruction of the real vault on disk, and read-only inspection remains completely safe. However, the 32-account capacity and 64-byte field limit imposed by the constant 8,256-byte format constrain power users with hundreds of entries; scaling capacity simply increases the constant file size linearly (248~bytes per additional slot).
+
+\textbf{Diagnosing Residual Distinguishability (OOV Domain Leakage):} Although the Vault-Level DTE eliminates username and password reuse artifacts, distinguishers still achieve $\approx 88$--$89\%$ accuracy. Fig.~\ref{fig:feat-imp} pinpoints the root cause: because our evaluation strictly held out 20\% of Tranco domains (2,000 domains) from \texttt{dte\_tables.bin}, real evaluation vaults frequently contain held-out domains that are valid real-world domains yet absent from the 7,999-domain training CDF. In contrast, when a decoy vault hits the domain OOV sentinel, \texttt{decode\_oov\_ascii} outputs uniform random printable ASCII rather than realistic domain syntax (e.g., \texttt{name.tld}), causing a sharp gap in \texttt{in\_tranco\_ratio} and \texttt{mean\_domain\_log\_rank}. Similarly, \texttt{std\_password\_len} reflects minor variance differences between held-out human passwords and the fixed 16,384-entry password CDF. Closing this final gap requires replacing the uniform ASCII OOV fallback with a quantized character-level $n$-gram or PCFG language model (such as Markov-chain domain synthesis with valid TLDs and probabilistic password grammars~\cite{chatterjee2015cracking}), which can drop directly into the existing 72-byte auxiliary field seed without changing the 8,256-byte vault format.
