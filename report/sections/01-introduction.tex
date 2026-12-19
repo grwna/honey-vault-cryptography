@@ -21,9 +21,9 @@ We explicitly treat active ciphertext modification (malleability) and multi-snap
 \subsection{Contributions}
 \label{sec:contributions}
 
-This work bridges theoretical honey vault constructions and practical systems engineering by transforming a production-style Rust password manager (\texttt{latchkey}) into a plausibly deniable Honey Encryption vault. Specifically, we make four contributions:
+This work bridges theoretical honey vault constructions and practical systems engineering by designing and implementing a plausibly deniable Rust password manager built on Honey Encryption. Specifically, we make four contributions:
 \begin{itemize}
-    \item \textbf{Constant-Size Unauthenticated Vault Architecture:} We design Latchkey, a local password manager using unauthenticated XChaCha20 over a fixed 8,256-byte binary format with Argon2id (64~MiB, $t=3$, $p=1$) and explicit CRUD overwrite confirmation safeguards against accidental decoy-mode data loss.
+    \item \textbf{Constant-Size Unauthenticated Vault Architecture:} We build a local password manager using unauthenticated XChaCha20 over a fixed 8,256-byte binary format with Argon2id (64~MiB, $t=3$, $p=1$) and explicit CRUD overwrite confirmation safeguards against accidental decoy-mode data loss.
     \item \textbf{Exact-Integer Quantized DTEs with Total Coverage:} We construct deterministic, floating-point-free 64-bit unsigned integer cumulative distribution function (CDF) tables embedded directly in the binary (460,880~bytes), paired with total out-of-vocabulary (OOV) fallback encodings that guarantee zero gaps, zero overlaps, and lossless round-tripping across all valid inputs.
     \item \textbf{Entry-Level vs.\ Vault-Level Modeling:} We implement and compare an independent Entry-Level DTE (7,688-byte seed) against a correlated Vault-Level DTE (8,192-byte seed) that models shared username personas and per-vault password reuse hygiene tiers.
     \item \textbf{Rigorous Held-Out ML and Systems Evaluation:} Using a reproducible 80/20 corpus split and 10-fold stratified cross-validation across Logistic Regression, Random Forest, and Gradient Boosted Trees, we quantify the security gain of cross-entry modeling, diagnose remaining OOV domain leakage, and demonstrate sub-20~$\mu$s DTE overhead relative to 186.3~ms Argon2id unlock latency.

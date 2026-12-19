@@ -8,7 +8,7 @@ Implementation repository: https://github.com/grwna/password-manager
 
 Conventional local password managers use authenticated encryption (such as XChaCha20-Poly1305), where the authentication tag works as an offline password-verification oracle. Under coercion or device seizure, any wrong master password fails immediately.
 
-This paper designs and evaluates Latchkey, a lightweight local Windows password manager with a system tray popup built around Honey Encryption. The vault uses unauthenticated XChaCha20, Argon2id key derivation (64 MiB, `t=3`, `p=1`), and a constant-size 8,256-byte binary format backed by exact 64-bit unsigned integer quantized CDF tables. It compares two Rust encoders:
+This paper designs and evaluates a lightweight local Windows password manager with a system tray popup built around Honey Encryption. The vault uses unauthenticated XChaCha20, Argon2id key derivation (64 MiB, `t=3`, `p=1`), and a constant-size 8,256-byte binary format backed by exact 64-bit unsigned integer quantized CDF tables. It compares two Rust encoders:
 
 - **Entry-Level DTE** (7,688-byte seed): encodes each account independently.
 - **Vault-Level DTE** (8,192-byte seed): models cross-entry username personas and password reuse tiers.

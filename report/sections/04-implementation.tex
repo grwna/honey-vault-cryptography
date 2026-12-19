@@ -1,12 +1,12 @@
 \section{Implementation}
 \label{sec:implementation}
 
-The system is implemented as a cleanly decoupled, cross-platform Rust crate (\texttt{latchkey}) paired with a deterministic Python preprocessing and evaluation pipeline. Full source code is linked in the Appendix.
+The system is implemented as a cleanly decoupled, cross-platform Rust password manager paired with a deterministic Python preprocessing and evaluation pipeline. Full source code is linked in the Appendix.
 
 \subsection{Application Overview and Cryptographic Stack}
 \label{sec:architecture}
 
-Latchkey is a lightweight local password manager targeting Windows with a native Win32 interface and a system tray popup for quick credential lookup and clipboard copying. All cryptographic and vault logic lives in a portable core library that compiles and runs on Linux/WSL2 for automated testing and evaluation. The application is structured around three implementation choices:
+The password manager is a lightweight local Windows application with a native Win32 interface and a system tray popup for quick credential lookup and clipboard copying. All cryptographic and vault logic lives in a portable core library that compiles and runs on Linux/WSL2 for automated testing and evaluation. The application is structured around three implementation choices:
 \begin{itemize}
     \item Uses pure-Rust cryptographic crates: \texttt{chacha20} (unauthenticated \texttt{XChaCha20} stream cipher), \texttt{argon2} (Argon2id v\texttt{0x13}), and \texttt{zeroize} for memory clearing, with no database or AEAD dependencies.
     \item Validates bounded Argon2id parameters in \texttt{crypto.rs} ($8\text{~MiB} \le m \le 4\text{~GiB}$, $1 \le t \le 64$, $1 \le p \le 16$) inside \texttt{derive\_key} and stores keys exclusively in a zeroize-on-drop \texttt{SecretBuf}.
@@ -31,7 +31,7 @@ The Rust library embeds \texttt{dte\_tables.bin} at compile time via \texttt{inc
     \item \textbf{Evaluation CLI (\texttt{src/bin/honey\_eval.rs}):} A Linux/WSL2 binary supporting two subcommands: \texttt{generate} (produces real and decoy vault JSONL datasets from the held-out corpus split for both Entry-Level and Vault-Level DTEs) and \texttt{bench} (measures DTE encode/decode, XChaCha20 XOR, end-to-end real vs.\ decoy Argon2id unlock latency, and peak Linux \texttt{VmHWM} memory).
 \end{enumerate}
 
-The compiled release binary sizes are compact: 918,280~bytes ($\approx 897$~KiB) for the Linux \texttt{honey\_eval} CLI and 1,076,736~bytes ($\approx 1.03$~MiB) for the Windows \texttt{latchkey} GUI executable, inclusive of the embedded 460,880-byte quantized DTE tables.
+The compiled release binary sizes are compact: 918,280~bytes ($\approx 897$~KiB) for the Linux \texttt{honey\_eval} CLI and 1,076,736~bytes ($\approx 1.03$~MiB) for the Windows password manager GUI executable, inclusive of the embedded 460,880-byte quantized DTE tables.
 
 \subsection{Correctness and Zero-Secret Observability Verification}
 \label{sec:testing}
