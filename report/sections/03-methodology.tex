@@ -1,12 +1,12 @@
 \section{Methodology}
 \label{sec:methodology}
 
-\subsection{Removing the AEAD Oracle and SQLite Leakage}
+\subsection{Avoiding the AEAD Oracle and Metadata Leakage}
 \label{sec:removing-aead}
 
-A conventional password manager backed by SQLite and XChaCha20-Poly1305 leaks information through three channels: (i)~the 16-byte Poly1305 authentication tag acts as an exact key-verification oracle; (ii)~SQLite database headers, page counts, and B-tree slack space leak the approximate number of stored accounts and schema metadata; and (iii)~variable-length ciphertext files leak vault size directly from filesystem metadata.
+Conventional password managers backed by SQLite and AEAD leak information through three channels: (i)~the authentication tag acts as an exact key-verification oracle; (ii)~database headers, page counts, and B-tree slack space leak the approximate number of stored accounts and schema metadata; and (iii)~variable-length ciphertext files leak vault size directly from filesystem metadata.
 
-Our design eliminates all three channels simultaneously. We replace the SQLite database with a flat, fixed-capacity binary container of exactly 8,256~bytes regardless of whether the vault holds 0 or 32 accounts. Encryption applies raw XChaCha20 XOR to the constant-size DTE seed without any authentication tag or integrity check. Every unlock attempt executes the exact same code path---Argon2id key derivation, XChaCha20 keystream XOR, and total DTE decoding---and always succeeds.
+Our design avoids all three channels by construction. Rather than using a database engine or authenticated cipher, the vault is stored as a flat, fixed-capacity binary container of exactly 8,256~bytes regardless of whether it holds 0 or 32 accounts. Encryption applies raw XChaCha20 XOR to the constant-size DTE seed with no authentication tag or integrity check. Every unlock attempt executes the exact same code path---Argon2id key derivation, XChaCha20 keystream XOR, and total DTE decoding---and always succeeds.
 
 \subsection{Total Field-Level DTEs and OOV Fallback}
 \label{sec:field-dtes}

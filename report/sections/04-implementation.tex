@@ -3,14 +3,14 @@
 
 The system is implemented as a cleanly decoupled, cross-platform Rust crate (\texttt{latchkey}) paired with a deterministic Python preprocessing and evaluation pipeline. Full source code is linked in the Appendix.
 
-\subsection{Clean Cryptographic and Storage Refactoring}
-\label{sec:refactor}
+\subsection{Application Overview and Cryptographic Stack}
+\label{sec:architecture}
 
-We started from an existing Windows password manager built around \texttt{rusqlite} (SQLite) and \texttt{chacha20poly1305} (AEAD). To satisfy our security invariants without legacy metadata leakage, we performed a clean architectural break:
+Latchkey is a lightweight local password manager targeting Windows with a native Win32 interface and a system tray popup for quick credential lookup and clipboard copying. All cryptographic and vault logic lives in a portable core library that compiles and runs on Linux/WSL2 for automated testing and evaluation. The application is structured around three implementation choices:
 \begin{itemize}
-    \item Removed \texttt{rusqlite} and \texttt{chacha20poly1305} dependencies completely, replacing them with the pure-Rust \texttt{chacha20} crate (\texttt{XChaCha20} stream cipher) while retaining \texttt{argon2} (Argon2id v\texttt{0x13}) and \texttt{zeroize}.
-    \item Refactored \texttt{crypto.rs} so \texttt{derive\_key} validates bounded Argon2id parameters ($8\text{~MiB} \le m \le 4\text{~GiB}$, $1 \le t \le 64$, $1 \le p \le 16$) and outputs keys exclusively into a zeroize-on-drop \texttt{SecretBuf}.
-    \item Replaced the database backend in \texttt{vault.rs} with direct 8,256-byte binary I/O using the \texttt{LKHV0001} header and atomic rename saves. Plaintext passwords are held in a single-slot expiring \texttt{PlaintextCache} and wiped immediately on lock or timeout.
+    \item Uses pure-Rust cryptographic crates: \texttt{chacha20} (unauthenticated \texttt{XChaCha20} stream cipher), \texttt{argon2} (Argon2id v\texttt{0x13}), and \texttt{zeroize} for memory clearing, with no database or AEAD dependencies.
+    \item Validates bounded Argon2id parameters in \texttt{crypto.rs} ($8\text{~MiB} \le m \le 4\text{~GiB}$, $1 \le t \le 64$, $1 \le p \le 16$) inside \texttt{derive\_key} and stores keys exclusively in a zeroize-on-drop \texttt{SecretBuf}.
+    \item Persists the vault in \texttt{vault.rs} as direct 8,256-byte binary I/O with the \texttt{LKHV0001} header and atomic rename saves. Plaintext passwords are held in a single-slot expiring \texttt{PlaintextCache} and wiped immediately on lock or timeout.
 \end{itemize}
 
 \subsection{Reproducible Offline Table Preprocessing}
