@@ -1,0 +1,39 @@
+{
+  "seed": 20261220,
+  "magic": "LKDTE001",
+  "domains": {
+    "raw_lines": 10000,
+    "filtered_out": 1,
+    "duplicates_removed": 0,
+    "unique_valid": 9999,
+    "train_count": 7999,
+    "heldout_count": 2000,
+    "table_entries": 8000,
+    "sentinels": 1
+  },
+  "passwords": {
+    "raw_lines": 59186,
+    "filtered_out": 18,
+    "duplicates_removed": 0,
+    "unique_valid": 59168,
+    "train_count": 47334,
+    "heldout_count": 11834,
+    "table_passwords": 16384,
+    "table_entries": 16386,
+    "sentinels": 2
+  },
+  "auxiliary_tables": {
+    "first_names": 128,
+    "last_names": 128,
+    "handles": 128,
+    "email_domains": 16,
+    "username_mode_cdf": 4,
+    "vault_count_cdf": 33
+  },
+  "outputs": {
+    "dte_tables_bin_bytes": 460880,
+    "dte_tables_bin_sha256": "d9d0f07aa7ab11891a8f35c894b763129a1b09a304287ef35163f925433d9666",
+    "domains_heldout_sha256": "c7f4c1be7e5b23b5bbafce5ab9ceee2026abdc429a74ddcc0d249a8cbb59b8be",
+    "passwords_heldout_sha256": "5addc922f608fa52f657a5ad1a752ab70cf2adcb5de78edacdca2d6a87b1cb64"
+  }
+}
