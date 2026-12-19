@@ -19,17 +19,17 @@
 
 \title{Plausibly Deniable Local Password Vaults Using Quantized Distribution-Transforming Encoders and Honey Encryption}
 
-\author{\IEEEauthorblockN{[Full Name] - [NIM]}
-\IEEEauthorblockA{\textit{[Study Program]} \\
-\textit{[Faculty/School]} \\
-\textit{[University], [Campus Address], [City] [Postal Code], [Country]} \\
-{[username]@gmail.com, [NIM]@[student-email-domain]}}
+\author{\IEEEauthorblockN{M. Rayhan Farrukh - 13523035}
+\IEEEauthorblockA{\textit{Informatika} \\
+\textit{STEI} \\
+\textit{Institut Teknologi Bandung (ITB), [Campus Address], [City] [Postal Code], [Country]} \\
+{[username]@gmail.com, 13523035@std.stei.itb.ac.id}}
 }
 
 \maketitle
 
 \begin{abstract}
-Conventional local password managers rely on authenticated encryption with associated data to protect credential databases. While authentication tags prevent ciphertext tampering, they also act as an exact offline password-verification oracle: any adversary who captures the vault file can test candidate master passwords until the authentication check succeeds, defeating plausible deniability under coercion or device seizure. This paper presents the design, implementation, and empirical evaluation of a plausibly deniable local password vault built on Honey Encryption and quantized Distribution-Transforming Encoders (DTEs). We replace authenticated XChaCha20-Poly1305 and SQLite storage with unauthenticated XChaCha20 over a constant-size 8,256-byte binary vault format while retaining Argon2id for memory-hard key derivation. To eliminate floating-point drift and partial decoding failures, all DTE probability tables are quantized into exact 64-bit unsigned integer cumulative distribution functions with full seed-space coverage and deterministic out-of-vocabulary fallbacks. We implement and compare two vault encoders in Rust: a baseline Entry-Level DTE that encodes accounts independently (7,688-byte seed) and a Vault-Level DTE that explicitly models cross-entry username personas and password reuse tiers (8,192-byte seed). Using a strictly held-out evaluation split of 1,000 real and 1,000 decoy vaults per encoder across 10-fold stratified cross-validation with Logistic Regression, Random Forest, and Gradient Boosted Trees, we show that the Vault-Level DTE reduces distinguisher accuracy from 99.20 percent (ROC-AUC 0.9997) down to 88.10--89.10 percent (ROC-AUC 0.9438--0.9566) by suppressing username and password reuse artifacts, while exposing residual out-of-vocabulary domain signals. Systems benchmarks confirm that DTE encoding (13.1 microseconds median) and decoding (3.7 microseconds median) add less than 0.01 percent overhead to Argon2id key derivation, yielding indistinguishable 186.3 millisecond real and 186.6 millisecond decoy unlock latencies with a constant 70.5 MiB peak memory footprint.
+Conventional local password managers use authenticated encryption, creating an exact offline password-verification oracle that defeats plausible deniability under coercion or device seizure. This paper presents a plausibly deniable local password vault built with Honey Encryption and quantized Distribution-Transforming Encoders (DTEs). We replace XChaCha20-Poly1305 and SQLite storage with unauthenticated XChaCha20 over a constant-size 8,256-byte binary format while retaining Argon2id for key derivation. All DTE tables use exact 64-bit integer cumulative distribution functions with full seed-space coverage and deterministic out-of-vocabulary fallbacks. We evaluate a baseline Entry-Level DTE against a correlated Vault-Level DTE across 10-fold cross-validation with Logistic Regression, Random Forest, and Gradient Boosted Trees. Modeling cross-entry persona and password reuse reduces distinguisher accuracy from 99.20 percent (ROC-AUC 0.9997) to 88.10--89.10 percent (ROC-AUC 0.9438--0.9566), exposing residual out-of-vocabulary domain signals. Benchmarks show DTE operations add under 0.01 percent overhead to Argon2id, yielding indistinguishable 186.3 ms real and 186.6 ms decoy unlock times.
 \end{abstract}
 
 \begin{IEEEkeywords}
