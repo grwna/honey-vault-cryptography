@@ -74,6 +74,13 @@ Under the Vault-Level DTE, accuracy drops for all three distinguishers by $10.1$
 
 Fig.~\ref{fig:feat-imp} shows \emph{why} the Vault-Level DTE improves deniability and \emph{where} residual distinguishability remains. For the Entry-Level DTE, Random Forest relies overwhelmingly on \texttt{username\_reuse\_rate} ($0.3456$), \texttt{max\_username\_share} ($0.2789$), \texttt{unique\_username\_count} ($0.1022$), and \texttt{password\_reuse\_rate} ($0.0860$). Gradient Boosted Trees assigns $0.9549$ importance to \texttt{username\_reuse\_rate} alone. Under the Vault-Level DTE, all four reuse features collapse to near-zero importance, which confirms that persona and hygiene-tier modeling masks intra-vault reuse. Instead, the top distinguishing features shift to \texttt{in\_tranco\_ratio} (RF $0.2201$, GBT $0.3837$, LR $0.3800$), \texttt{mean\_domain\_log\_rank} (RF $0.1730$, GBT $0.2430$), and \texttt{std\_password\_len} (RF $0.1059$, GBT $0.0995$).
 
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_systems_bench.pdf}
+\caption{Systems benchmark comparison on a 16-entry vault: (a)~sub-20~$\mu$s DTE encode/decode and XChaCha20 XOR latencies, (b)~end-to-end real vs.\ decoy unlock latency dominated ($>99.99\%$) by Argon2id key derivation.}
+\label{fig:bench}
+\end{figure*}
+
 \subsection{Systems Performance and Side-Channel Benchmarks}
 \label{sec:systems-bench}
 
@@ -100,13 +107,6 @@ Full Unlock (Decoy)      & 185.13~ms    & $186.56 \pm 4.35$~ms     & 195.27~ms \
 \bottomrule
 \end{tabular}
 \end{table}
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=0.92\textwidth]{fig_systems_bench.pdf}
-\caption{Systems benchmark comparison on a 16-entry vault: (a)~sub-20~$\mu$s DTE encode/decode and XChaCha20 XOR latencies, (b)~end-to-end real vs.\ decoy unlock latency dominated ($>99.99\%$) by Argon2id key derivation.}
-\label{fig:bench}
-\end{figure*}
 
 The Vault-Level DTE is \emph{faster} than the Entry-Level DTE: $13.12$~$\mu$s vs.\ $15.12$~$\mu$s median encode and $3.73$~$\mu$s vs.\ $4.75$~$\mu$s median decode. Reused persona usernames and reused passwords skip full field-level CDF lookups, which explains the difference.
 
