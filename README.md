@@ -2,7 +2,7 @@
 
 IEEE technical report and evaluation scripts for **Plausibly Deniable Local Password Vaults Using Quantized Distribution-Transforming Encoders and Honey Encryption**, written for IF4020 Kriptografi (Sem I 2026/2027) at Institut Teknologi Bandung.
 
-Implementation repository: https://github.com/grwna/password-manager
+Implementation repository: https://github.com/grwna/password-manager/tree/feat/crypto-paper
 
 ## Summary
 
