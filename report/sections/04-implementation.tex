@@ -1,34 +1,34 @@
 \section{Implementation}
 \label{sec:implementation}
 
-The system is implemented as a cleanly decoupled, cross-platform Rust password manager paired with a deterministic Python preprocessing and evaluation pipeline. Full source code is linked in the Appendix.
+The system is implemented as a portable Rust core library with a Windows-only Win32 UI and a deterministic Python preprocessing and evaluation pipeline. Full source code is linked in the Appendix.
 
 \subsection{Application Overview and Cryptographic Stack}
 \label{sec:architecture}
 
 The password manager is a lightweight local Windows application with a native Win32 interface and a system tray popup for quick credential lookup and clipboard copying. All cryptographic and vault logic lives in a portable core library that compiles and runs on Linux/WSL2 for automated testing and evaluation. The application is structured around three implementation choices:
 \begin{itemize}
-    \item Uses pure-Rust cryptographic crates: \texttt{chacha20} (unauthenticated \texttt{XChaCha20} stream cipher), \texttt{argon2} (Argon2id v\texttt{0x13}), and \texttt{zeroize} for memory clearing, with no database or AEAD dependencies.
-    \item Validates bounded Argon2id parameters in \texttt{crypto.rs} ($8\text{~MiB} \le m \le 4\text{~GiB}$, $1 \le t \le 64$, $1 \le p \le 16$) inside \texttt{derive\_key} and stores keys exclusively in a zeroize-on-drop \texttt{SecretBuf}.
-    \item Persists the vault in \texttt{vault.rs} as direct 8,256-byte binary I/O with the \texttt{LKHV0001} header and atomic rename saves. Plaintext passwords are held in a single-slot expiring \texttt{PlaintextCache} and wiped immediately on lock or timeout.
+    \item The implementation uses pure-Rust cryptographic crates: \texttt{chacha20} for the unauthenticated \texttt{XChaCha20} stream cipher, \texttt{argon2} for Argon2id v\texttt{0x13}, and \texttt{zeroize} for memory clearing, with no database or AEAD dependencies.
+    \item The core validates bounded Argon2id parameters in \texttt{crypto.rs} ($8\text{~MiB} \le m \le 4\text{~GiB}$, $1 \le t \le 64$, $1 \le p \le 16$) inside \texttt{derive\_key} and stores keys exclusively in a zeroize-on-drop \texttt{SecretBuf}.
+    \item The application persists the vault in \texttt{vault.rs} as direct 8,256-byte binary I/O with the \texttt{LKHV0001} header and atomic rename saves. Plaintext passwords are held in a single-slot expiring \texttt{PlaintextCache} and wiped immediately on lock or timeout.
 \end{itemize}
 
 \subsection{Reproducible Offline Table Preprocessing}
 \label{sec:preprocessing}
 
-A deterministic Python script (\texttt{build\_tables.py}, seeded with \texttt{20261220}) constructs the quantized CDF tables from public domain and password corpora. All input lines are filtered to valid 1--64 byte printable ASCII and deduplicated before performing a strict 80/20 stratified train/held-out split. Only the training partition is used to fit the quantized CDFs, preventing data leakage during downstream ML evaluation.
+A deterministic Python script (\texttt{build\_tables.py}, seeded with \texttt{20261220}) constructs the quantized CDF tables from public domain corpora and the RockYou password corpus (59,186 raw lines). All input lines are filtered to valid 1--64 byte printable ASCII and deduplicated before performing a strict 80/20 stratified train/held-out split. Only the training partition is used to fit the quantized CDFs, preventing data leakage during downstream ML evaluation.
 
-Each discrete probability distribution is quantized into exact \texttt{u64} cumulative upper bounds using largest-remainder integer allocation over $2^{64}$ with a minimum weight of 1 per symbol, ensuring $\mathbf{H}[k-1] = 2^{64}-1$ and strict monotonicity. The script serializes all six tables (domains, passwords, first names, last names, handles, email domains, plus username-mode and vault-count CDFs) into a single binary blob \texttt{dte\_tables.bin} (magic \texttt{LKDTE001}, exactly 460,880~bytes, SHA-256 prefix \texttt{d9d0f07a}).
+Each discrete probability distribution is quantized into exact \texttt{u64} cumulative upper bounds using largest-remainder integer allocation over $2^{64}$ with a minimum weight of 1 per symbol. This ensures $\mathbf{H}[k-1] = 2^{64}-1$ and strict monotonicity. The script serializes six vocabulary tables (domains, passwords, first names, last names, handles, and email domains) and two structural CDFs (username mode and vault count) into a single binary blob \texttt{dte\_tables.bin}. The blob has magic \texttt{LKDTE001}, is exactly 460,880~bytes, and has SHA-256 prefix \texttt{d9d0f07a}.
 
 \subsection{Rust Core Library, Win32 GUI, and Evaluation CLI}
 \label{sec:rust-modules}
 
 The Rust library embeds \texttt{dte\_tables.bin} at compile time via \texttt{include\_bytes!} and parses it lazily once into a read-only \texttt{OnceLock<DteTables>} structure with hash maps for $O(1)$ symbol lookup during encoding and $O(\log k)$ binary search during decoding. The crate is organized into four core components:
 \begin{enumerate}
-    \item \textbf{DTE Engine (\texttt{src/dte/}):} Implements \texttt{tables.rs} (exact-integer binary search and rejection-sampled \texttt{encode\_idx}), \texttt{mod.rs} (total field-level domain, username, and password DTEs), \texttt{entry.rs} (7,688-byte baseline Entry-Level DTE), and \texttt{vault.rs} (8,192-byte correlated Vault-Level DTE).
-    \item \textbf{Vault Session (\texttt{src/vault.rs}):} Manages \texttt{UnlockRequest} derivation on worker threads, constant-size serialization, account CRUD mutations, and zero-secret structured observability events.
-    \item \textbf{Win32 GUI Safeguards (\texttt{src/ui/}):} Conditional compilation (\texttt{\#[cfg(windows)]}) isolates the native Win32 frontend so the core library and evaluation tools build and run natively on Linux/WSL2. In \texttt{ui/pages.rs}, a shared \texttt{confirm\_vault\_overwrite} dialog intercepts every add, edit, delete, and master-password-change action with an explicit decoy-overwrite warning.
-    \item \textbf{Evaluation CLI (\texttt{src/bin/honey\_eval.rs}):} A Linux/WSL2 binary supporting two subcommands: \texttt{generate} (produces real and decoy vault JSONL datasets from the held-out corpus split for both Entry-Level and Vault-Level DTEs) and \texttt{bench} (measures DTE encode/decode, XChaCha20 XOR, end-to-end real vs.\ decoy Argon2id unlock latency, and peak Linux \texttt{VmHWM} memory).
+    \item \texttt{src/dte/} implements the DTE engine. It contains \texttt{tables.rs} for exact-integer binary search and rejection-sampled \texttt{encode\_idx}, \texttt{mod.rs} for the total field-level domain, username, and password DTEs, \texttt{entry.rs} for the 7,688-byte baseline Entry-Level DTE, and \texttt{vault.rs} for the 8,192-byte correlated Vault-Level DTE.
+    \item \texttt{src/vault.rs} manages \texttt{UnlockRequest} derivation on worker threads, constant-size serialization, account CRUD mutations, and zero-secret structured observability events.
+    \item Conditional compilation (\texttt{\#[cfg(windows)]}) in \texttt{src/ui/} isolates the native Win32 frontend, so the core library and evaluation tools build and run natively on Linux/WSL2. In \texttt{ui/pages.rs}, a shared \texttt{confirm\_vault\_overwrite} dialog intercepts every add, edit, delete, and master-password-change action with an explicit decoy-overwrite warning.
+    \item The evaluation CLI (\texttt{src/bin/honey\_eval.rs}) is a Linux/WSL2 binary with two subcommands. The \texttt{generate} subcommand produces real and decoy vault JSONL datasets from the held-out corpus split for both Entry-Level and Vault-Level DTEs. The \texttt{bench} subcommand measures DTE encode/decode, XChaCha20 XOR, end-to-end real vs.\ decoy Argon2id unlock latency, and peak Linux \texttt{VmHWM} memory.
 \end{enumerate}
 
 The compiled release binary sizes are compact: 918,280~bytes ($\approx 897$~KiB) for the Linux \texttt{honey\_eval} CLI and 1,076,736~bytes ($\approx 1.03$~MiB) for the Windows password manager GUI executable, inclusive of the embedded 460,880-byte quantized DTE tables.
@@ -36,10 +36,10 @@ The compiled release binary sizes are compact: 918,280~bytes ($\approx 897$~KiB)
 \subsection{Correctness and Zero-Secret Observability Verification}
 \label{sec:testing}
 
-Before running security benchmarks, we verified all cryptographic and structural invariants via automated Rust unit and property tests (\texttt{cargo test}):
+Before running security benchmarks, automated Rust unit and property tests (\texttt{cargo test}) verified all cryptographic and structural invariants:
 \begin{itemize}
-    \item \emph{CDF Coverage:} Verified every embedded CDF table has strictly increasing bounds ending at \texttt{u64::MAX} and passes boundary decoding at \texttt{0}, every $h_i$, every $h_i + 1$, and \texttt{u64::MAX}.
-    \item \emph{Total Decoding \& Round-Trip:} Tested lossless encode-decode round-trips on empty (0-entry), mixed in-vocabulary/OOV, duplicate-username/password, and full (32-entry) vaults, plus fuzzing 10,000 uniformly random 7,688-byte and 8,192-byte buffers to confirm zero panics and valid ASCII output on every seed.
-    \item \emph{Constant Size \& Decoy Survival:} Verified on-disk size is strictly 8,256~bytes across all vault states, wrong-password unlocks always succeed and allow password retrieval without error, and read-only decoy unlocks never alter the underlying file.
-    \item \emph{Zero-Secret Logging:} Verified that no observability event or error message ever contains raw master passwords, account passwords, or plaintext keys.
+    \item The CDF coverage tests verified that every embedded CDF table has strictly increasing bounds ending at \texttt{u64::MAX}. They also checked boundary decoding at \texttt{0}, every $h_i$, every $h_i + 1$, and \texttt{u64::MAX}.
+    \item The total decoding and round-trip tests covered lossless encode-decode round-trips on empty (0-entry), mixed in-vocabulary/OOV, duplicate-username/password, and full (32-entry) vaults. The suite also fuzzed 10,000 uniformly random 7,688-byte and 8,192-byte buffers to confirm zero panics and valid ASCII output on every seed.
+    \item The constant-size and decoy-survival tests verified that on-disk size is strictly 8,256~bytes across all vault states. They also confirmed that wrong-password unlocks always succeed and allow password retrieval without error, and that read-only decoy unlocks never alter the underlying file.
+    \item The zero-secret logging tests verified that no observability event or error message ever contains raw master passwords, account passwords, or plaintext keys.
 \end{itemize}

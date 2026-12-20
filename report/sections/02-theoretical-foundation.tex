@@ -20,16 +20,16 @@ where $\mathsf{KS}$ is an unauthenticated stream cipher. Decryption under any ca
 \label{eq:he-dec}
     m' = \mathsf{HE.Dec}(K', N, C) = \mathsf{decode}\!\left(C \oplus \mathsf{KS}(K', N)\right).
 \end{equation}
-When $K' = K$, the keystreams cancel and $\mathsf{decode}(s) = m$. When $K' \neq K$, assuming $\mathsf{KS}$ behaves as a pseudorandom function, the recovered seed $s' = s \oplus \mathsf{KS}(K, N) \oplus \mathsf{KS}(K', N)$ is computationally indistinguishable from a uniform string in $\mathcal{S}$, and $\mathsf{decode}(s')$ yields a decoy message distributed according to the DTE model.
+When $K' = K$, the keystreams cancel and $\mathsf{decode}(s) = m$. When $K' \neq K$, assuming $\mathsf{KS}$ behaves as a pseudorandom function, the recovered seed $s' = s \oplus \mathsf{KS}(K, N) \oplus \mathsf{KS}(K', N)$ is computationally indistinguishable from a uniform string in $\mathcal{S}$. Consequently, $\mathsf{decode}(s')$ yields a decoy message distributed according to the DTE model.
 
-As proven by Juels and Ristenpart~\cite{juels2014honey}, if $p_m$ matches the true user message distribution and the master password has min-entropy $\mu$, Honey Encryption achieves message recovery security strictly beyond the brute-force bound $2^{-\mu}$: even an adversary with unbounded offline password guesses cannot distinguish the real message from decoys with probability significantly greater than the prior probability of the message itself.
+As proven by Juels and Ristenpart~\cite{juels2014honey}, Honey Encryption achieves message recovery security strictly beyond the brute-force bound $2^{-\mu}$. This holds when $p_m$ matches the true user message distribution and the master password has min-entropy $\mu$. Even an adversary with unbounded offline password guesses cannot distinguish the real message from decoys with probability greater than the prior probability of the message itself.
 
 \subsection{Cross-Entry Correlations in Password Vaults}
 \label{sec:vault-correlations}
 
-Applying Honey Encryption to password vaults is substantially harder than encrypting single passwords or PINs. As demonstrated by Chatterjee et~al.~\cite{chatterjee2015cracking} in Honeyvault and by large-scale password studies~\cite{bonneau2012science}, real password vaults exhibit strong \emph{intra-vault correlations}:
+Applying Honey Encryption to password vaults is harder than encrypting single passwords or PINs. As demonstrated by Chatterjee et~al.~\cite{chatterjee2015cracking} in Honeyvault and by large-scale password studies~\cite{bonneau2012science}, real password vaults exhibit strong \emph{intra-vault correlations}:
 \begin{enumerate}
-    \item \emph{Username Personas:} Users rarely invent a distinct username for every website; instead, they reuse one to three primary email addresses or handles across most accounts.
+    \item \emph{Username Personas:} Users rarely invent a distinct username for every website. Instead, they reuse one to three primary email addresses or handles across most accounts.
     \item \emph{Password Reuse and Hygiene Tiers:} Users either reuse passwords across multiple domains or adopt a password generator producing uniform high-entropy strings across a coherent subset of accounts.
     \item \emph{Domain Popularity Skew:} Account domains follow a heavy-tailed Zipf-like popularity distribution (e.g., Tranco rankings~\cite{lepochat2019tranco}) mixed with long-tail or local services.
 \end{enumerate}
@@ -39,7 +39,7 @@ An independent \emph{Entry-Level DTE} that samples each account's domain, userna
 \subsection{Exact-Integer Quantized CDFs Over $[0, 2^{64})$}
 \label{sec:quantized-cdf}
 
-Practical DTE implementations frequently suffer from floating-point rounding discrepancies across architectures, which can introduce unmapped gaps or overlapping intervals in the inverse CDF~\cite{juels2014honey}. To eliminate this class of bugs, we quantize every discrete probability distribution $\{p_0, p_1, \dots, p_{k-1}\}$ over the full 64-bit unsigned integer space $[0, 2^{64} - 1]$.
+Practical DTE implementations frequently suffer from floating-point rounding discrepancies across architectures, which can introduce unmapped gaps or overlapping intervals in the inverse CDF~\cite{juels2014honey}. To eliminate this class of bugs, every discrete probability distribution $\{p_0, p_1, \dots, p_{k-1}\}$ is quantized over the full 64-bit unsigned integer space $[0, 2^{64} - 1]$.
 
 Specifically, each table stores a strictly increasing array of inclusive upper bounds $\mathbf{H} = [h_0, h_1, \dots, h_{k-1}]$ with $h_i \in \mathbb{Z} \cap [0, 2^{64}-1]$ satisfying:
 \begin{equation}
@@ -53,4 +53,4 @@ The exact integer interval assigned to symbol $i$ is $[l_i, h_i]$, where $l_0 = 
 
 Key derivation retains Argon2id (version \texttt{0x13}) as standardized in RFC~9106~\cite{rfc9106} and recommended by OWASP~\cite{owasp2024password}. Argon2id combines data-independent memory access (resisting side-channel timing attacks) with data-dependent passes (resisting GPU/ASIC trade-off attacks). Using parameters $m = 65{,}536$~KiB (64~MiB), $t = 3$ iterations, and $p = 1$ lane with a 16-byte random salt produces a 256-bit key while imposing substantial per-guess cost on offline adversaries.
 
-For symmetric encryption, we replace AEAD XChaCha20-Poly1305 with unauthenticated XChaCha20~\cite{bernstein2008chacha,arciszewski2020xchacha}. XChaCha20 uses HChaCha20 to derive a subkey from the 256-bit key and the leading 16~bytes of a 24-byte random nonce, then runs the ChaCha20 stream cipher~\cite{rfc8439} with the remaining 8~bytes. Its 192-bit nonce eliminates nonce-collision risk under random generation on every vault save, while omitting the Poly1305 MAC removes the password-verification oracle required for plausible deniability.
+For symmetric encryption, AEAD XChaCha20-Poly1305 is replaced with unauthenticated XChaCha20~\cite{bernstein2008chacha,arciszewski2020xchacha}. XChaCha20 uses HChaCha20 to derive a subkey from the 256-bit key and the leading 16~bytes of a 24-byte random nonce, then runs the ChaCha20 stream cipher~\cite{rfc8439} with the remaining 8~bytes. Its 192-bit nonce eliminates nonce-collision risk under random generation on every vault save, while omitting the Poly1305 MAC removes the password-verification oracle required for plausible deniability.
